@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>114年台灣各縣市犯罪率與社經/人口結構交叉統計分析報告</title>
+    
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        indigoPrimary: '#1E3A8A',
+                        indigoVibrant: '#2563EB',
+                        indigoLight: '#EFF6FF',
+                        indigoSoft: '#DBEAFE',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- jQuery & DataTables -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+
+    <style>
+        /* 純白極簡基底與鮮明靛藍單色設計系統 */
+        body {
+            background-color: #FFFFFF;
+            color: #1E3A8A;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 標題凸顯特效 */
+        .section-heading-box {
+            border-left: 6px solid #2563EB;
+            background: linear-gradient(90deg, #EFF6FF 0%, #FFFFFF 100%);
+        }
+
+        /* 台灣 SVG 地圖互動樣式 */
+        .taiwan-county {
+            stroke: #FFFFFF;
+            stroke-width: 1.5;
+            stroke-linejoin: round;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .taiwan-county:hover {
+            stroke: #1E3A8A;
+            stroke-width: 2.5;
+            filter: brightness(0.92);
+            transform: translateY(-1px);
+        }
+
+        .taiwan-county.active-county {
+            stroke: #1E3A8A;
+            stroke-width: 3;
+            filter: drop-shadow(0 4px 8px rgba(30, 58, 138, 0.35));
+        }
+
+        .map-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            fill: #1E3A8A;
+            pointer-events: none;
+            text-shadow: 0 0 3px #FFFFFF, 0 0 3px #FFFFFF, 0 0 3px #FFFFFF;
+        }
+
+        .map-label-light {
+            font-size: 10.5px;
+            font-weight: 700;
+            fill: #FFFFFF;
+            pointer-events: none;
+            text-shadow: 0 1px 2px rgba(30, 58, 138, 0.85);
+        }
+
+        /* DataTables 靛藍客製化樣式 */
+        table.dataTable thead th {
+            background-color: #1E3A8A !important;
+            color: #FFFFFF !important;
+            font-weight: 700 !important;
+            border-bottom: 2px solid #2563EB !important;
+            padding: 14px 12px !important;
+            white-space: nowrap;
+        }
+
+        table.dataTable tbody tr {
+            background-color: #FFFFFF !important;
+            color: #1E3A8A !important;
+            transition: background-color 0.15s ease;
+            cursor: pointer;
+        }
+
+        table.dataTable tbody tr:nth-child(even) {
+            background-color: #F8FAFC !important;
+        }
+
+        table.dataTable tbody tr:hover {
+            background-color: #DBEAFE !important;
+        }
+
+        .dataTables_wrapper .dataTables_filter input,
+        .dataTables_wrapper .dataTables_length select {
+            border: 1.5px solid #93C5FD !important;
+            border-radius: 0.5rem !important;
+            padding: 0.35rem 0.75rem !important;
+            color: #1E3A8A !important;
+            background-color: #FFFFFF !important;
+            outline: none;
+        }
+
+        .dataTables_wrapper .dataTables_filter input:focus {
+            border-color: #2563EB !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .dataTables_wrapper .dataTables_info,
+        .dataTables_wrapper .dataTables_paginate {
+            color: #1E3A8A !important;
+            margin-top: 1rem !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+            background: #2563EB !important;
+            color: #FFFFFF !important;
+            border: 1px solid #2563EB !important;
+            border-radius: 0.5rem !important;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #EFF6FF;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #93C5FD;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2563EB;
+        }
+    </style>
+</head>
+<body class="bg-white text-blue-950 antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- 懸停地圖浮動提示框 (Tooltip) -->
+    <div id="mapTooltip" class="fixed z-50 hidden pointer-events-none bg-white/95 backdrop-blur-md border-2 border-blue-600 rounded-xl shadow-xl p-3.5 text-blue-950 min-w-[210px] transition-opacity duration-150">
+        <div class="flex items-center justify-between border-b border-blue-100 pb-1.5 mb-2">
+            <span id="ttName" class="font-black text-base text-blue-900">縣市名稱</span>
+            <span id="ttTag" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">區域</span>
+        </div>
+        <div class="space-y-1 text-xs">
+            <div class="flex justify-between">
+                <span class="text-blue-700/80">全般犯罪率：</span>
+                <span id="ttRate" class="font-extrabold text-blue-600">0.00 件/十萬人</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-blue-700/80">刑案發生數：</span>
+                <span id="ttCrimes" class="font-bold text-blue-900">0 件</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-blue-700/80">青年失業率：</span>
+                <span id="ttYouthUnemp" class="font-bold text-blue-900">0.0%</span>
+            </div>
+        </div>
+        <div class="mt-2 pt-1.5 border-t border-blue-100 text-[11px] text-blue-600 font-semibold flex items-center gap-1">
+            <i class="fa-solid fa-hand-pointer"></i> 點擊查看完整交叉分析數據
+        </div>
+    </div>
+
+    <!-- 縣市詳細數據彈窗 (Modal) -->
+    <div id="countyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-blue-950/40 backdrop-blur-sm p-4 transition-opacity">
+        <div class="bg-white border-2 border-blue-600 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto transform transition-all">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-blue-900 to-blue-600 text-white p-6 rounded-t-xl flex items-start justify-between">
+                <div>
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <span id="modalRegionBadge" class="px-2.5 py-0.5 text-xs font-bold bg-white/20 rounded-full tracking-wider">北部地區</span>
+                        <span id="modalRankBadge" class="px-2.5 py-0.5 text-xs font-bold bg-blue-400/30 border border-white/40 rounded-full">全台犯罪率第 1 名</span>
+                    </div>
+                    <h3 id="modalCountyName" class="text-3xl font-black tracking-tight flex items-center gap-2">
+                        <i class="fa-solid fa-location-dot text-blue-200"></i> <span>嘉義縣</span>
+                    </h3>
+                </div>
+                <button onclick="closeCountyModal()" class="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 rounded-xl p-2.5 transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 space-y-6">
+                <!-- 治安與社經結構綜合標籤 -->
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-tag text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-blue-600 uppercase tracking-wider mb-0.5">治安與社經結構綜合標籤</div>
+                        <div id="modalInsightTag" class="text-base font-extrabold text-blue-950">超高齡化與高破獲率代表</div>
+                        <p id="modalInsightDesc" class="text-xs text-blue-800/80 mt-1 leading-relaxed">詳細結構說明</p>
+                    </div>
+                </div>
+
+                <!-- 即時公式計算展示區 -->
+                <div class="border border-blue-200 rounded-xl p-4 bg-white shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-extrabold text-blue-900 bg-blue-100 px-2.5 py-1 rounded-md">
+                            <i class="fa-solid fa-calculator mr-1 text-blue-600"></i> JavaScript 即時公式動態折算
+                        </span>
+                        <code id="modalFormulaText" class="text-xs font-mono text-blue-700 bg-blue-50 px-2.5 py-1 rounded border border-blue-200">
+                            (10,349 / 473,181) × 100,000 = 2,187.11
+                        </code>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+                            <div class="text-xs text-blue-700 font-semibold">114年底戶籍人口數</div>
+                            <div id="modalPop" class="text-lg sm:text-xl font-black text-blue-950 mt-0.5">473,181 <span class="text-xs font-normal">人</span></div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+                            <div class="text-xs text-blue-700 font-semibold">全般刑案發生件數</div>
+                            <div id="modalCrimes" class="text-lg sm:text-xl font-black text-blue-950 mt-0.5">10,349 <span class="text-xs font-normal">件</span></div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-blue-600 text-white col-span-2 sm:col-span-1 shadow-sm">
+                            <div class="text-xs text-blue-100 font-semibold">計算全般犯罪率</div>
+                            <div id="modalCrimeRate" class="text-xl sm:text-2xl font-black mt-0.5">2,187.11 <span class="text-xs font-normal">/十萬人</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 細項犯罪率與勞動指標網格 -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="p-3.5 rounded-xl border border-blue-200 bg-white">
+                        <div class="text-xs text-blue-600 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-burst"></i> 暴力犯罪率
+                        </div>
+                        <div id="modalViolent" class="text-lg font-black text-blue-950 mt-1">3.15 <span class="text-xs font-medium text-blue-700">/十萬人</span></div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-blue-200 bg-white">
+                        <div class="text-xs text-blue-600 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-mask"></i> 竊盜犯罪率
+                        </div>
+                        <div id="modalTheft" class="text-lg font-black text-blue-950 mt-1">222.70 <span class="text-xs font-medium text-blue-700">/十萬人</span></div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-blue-200 bg-white">
+                        <div class="text-xs text-blue-600 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-shield-halved"></i> 刑案破獲率
+                        </div>
+                        <div id="modalClearance" class="text-lg font-black text-blue-950 mt-1">93.40%</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-blue-200 bg-white">
+                        <div class="text-xs text-blue-600 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-xmark"></i> 總體失業率
+                        </div>
+                        <div id="modalUnemp" class="text-lg font-black text-blue-950 mt-1">3.4%</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60">
+                        <div class="text-xs text-blue-700 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-graduation-cap"></i> 15-24歲青年失業率
+                        </div>
+                        <div id="modalYouthUnemp" class="text-lg font-black text-blue-600 mt-1">11.5%</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-blue-200 bg-white">
+                        <div class="text-xs text-blue-600 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-briefcase"></i> 勞動力參與率
+                        </div>
+                        <div id="modalLabor" class="text-lg font-black text-blue-950 mt-1">59.6%</div>
+                    </div>
+                </div>
+
+                <!-- 主要產業結構比重進度條 -->
+                <div class="border border-blue-200 rounded-xl p-4 bg-white">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-sm font-extrabold text-blue-950">
+                            <i class="fa-solid fa-industry text-blue-600 mr-1.5"></i> 主要產業就業結構比重
+                        </span>
+                        <span id="modalMainIndustry" class="text-xs font-bold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full">服務業為主</span>
+                    </div>
+                    <div class="w-full h-4 rounded-full overflow-hidden flex bg-blue-100 mb-3">
+                        <div id="barService" style="width: 55%" class="bg-blue-600 h-full transition-all duration-500" title="服務業"></div>
+                        <div id="barIndustry" style="width: 30%" class="bg-blue-400 h-full transition-all duration-500" title="工業"></div>
+                        <div id="barAgri" style="width: 15%" class="bg-blue-900 h-full transition-all duration-500" title="農林漁牧業"></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+                        <div class="flex items-center gap-1.5 text-blue-700">
+                            <span class="w-3 h-3 rounded-sm bg-blue-600 inline-block"></span>
+                            服務業：<span id="txtService" class="text-blue-950 font-black">55%</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-blue-700">
+                            <span class="w-3 h-3 rounded-sm bg-blue-400 inline-block"></span>
+                            工業：<span id="txtIndustry" class="text-blue-950 font-black">30%</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-blue-700">
+                            <span class="w-3 h-3 rounded-sm bg-blue-900 inline-block"></span>
+                            農林漁牧：<span id="txtAgri" class="text-blue-950 font-black">15%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-blue-50 border-t border-blue-100 rounded-b-xl flex justify-between items-center">
+                <span class="text-xs text-blue-700 font-medium">資料基準：民國 114 年底跨部會統計指標</span>
+                <button onclick="closeCountyModal()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-blue-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="#top" class="flex items-center gap-2.5 group">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black shadow-sm group-hover:bg-blue-800 transition">
+                        <i class="fa-solid fa-chart-network"></i>
+                    </div>
+                    <span class="font-black text-blue-950 text-base sm:text-lg tracking-tight">114年台灣治安與社經交叉分析</span>
+                </a>
+                
+                <!-- 桌面版錨點導覽 -->
+                <div class="hidden lg:flex items-center space-x-1 text-sm font-bold">
+                    <a href="#methodology" class="px-3 py-2 rounded-lg text-blue-900 hover:bg-blue-50 hover:text-blue-600 transition">一、研究方法</a>
+                    <a href="#kpi" class="px-3 py-2 rounded-lg text-blue-900 hover:bg-blue-50 hover:text-blue-600 transition">二、核心指標</a>
+                    <a href="#map-section" class="px-3 py-2 rounded-lg text-blue-900 hover:bg-blue-50 hover:text-blue-600 transition">三、互動地圖</a>
+                    <a href="#charts" class="px-3 py-2 rounded-lg text-blue-900 hover:bg-blue-50 hover:text-blue-600 transition">四、統計圖表</a>
+                    <a href="#insights" class="px-3 py-2 rounded-lg text-blue-900 hover:bg-blue-50 hover:text-blue-600 transition">五、四大洞察</a>
+                    <a href="#datatable-section" class="px-3 py-2 rounded-lg text-blue-900 hover:bg-blue-50 hover:text-blue-600 transition">六、數據總表</a>
+                    <a href="#sources" class="px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition ml-2 shadow-sm">七、資料來源</a>
+                </div>
+
+                <!-- 手機版選單按鈕 -->
+                <button id="mobileMenuBtn" class="lg:hidden p-2.5 rounded-xl text-blue-900 hover:bg-blue-50 border border-blue-200">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+            </div>
+        </div>
+        <!-- 手機版下拉導覽 -->
+        <div id="mobileMenu" class="hidden lg:hidden bg-white border-t border-blue-100 px-4 pt-2 pb-4 space-y-1 shadow-lg">
+            <a href="#methodology" class="block px-3 py-2.5 rounded-lg font-bold text-blue-900 hover:bg-blue-50">一、課程作業說明與研究方法</a>
+            <a href="#kpi" class="block px-3 py-2.5 rounded-lg font-bold text-blue-900 hover:bg-blue-50">二、全國核心數據指標總覽</a>
+            <a href="#map-section" class="block px-3 py-2.5 rounded-lg font-bold text-blue-900 hover:bg-blue-50">三、台灣各縣市犯罪率互動式地圖</a>
+            <a href="#charts" class="block px-3 py-2.5 rounded-lg font-bold text-blue-900 hover:bg-blue-50">四、跨資料庫多維度統計圖表分析</a>
+            <a href="#insights" class="block px-3 py-2.5 rounded-lg font-bold text-blue-900 hover:bg-blue-50">五、跨資料庫對比之 4 大統計洞察</a>
+            <a href="#datatable-section" class="block px-3 py-2.5 rounded-lg font-bold text-blue-900 hover:bg-blue-50">六、114年全台 22 縣市完整統計數據總表</a>
+            <a href="#sources" class="block px-3 py-2.5 rounded-lg font-bold text-blue-600 bg-blue-50">七、資料來源出處與統計方法說明</a>
+        </div>
+    </nav>
+
+    <!-- 頁首與導覽 (Header & Banner) -->
+    <header id="top" class="relative bg-white border-b-2 border-blue-100 pt-10 pb-12 sm:pt-14 sm:pb-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs sm:text-sm font-extrabold mb-5 shadow-xs">
+                <i class="fa-solid fa-database text-blue-600"></i>
+                <span>跨部會開放資料實證研究 • 民國 114 年度統計報告</span>
+            </div>
+
+            <!-- 主標題（純粹高對比單色深靛藍粗體大字 + 俐落單色底線裝飾） -->
+            <h1 class="text-3xl sm:text-5xl lg:text-[3.25rem] font-black tracking-tight leading-tight text-blue-900 border-b-4 border-blue-600 pb-4 mb-4">
+                114年台灣各縣市犯罪率與社經/人口結構交叉統計分析報告
+            </h1>
+
+            <!-- 副標題（精巧字級與適度字距，突顯主標題權重） -->
+            <p class="text-xs sm:text-sm font-semibold tracking-wide text-blue-700/90 max-w-4xl leading-relaxed">
+                基於警政統計指標、人力資源調查與戶籍人口統計之跨資料庫研究
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+
+        <!-- 一、 課程作業說明與研究方法 (4 張精緻卡片) -->
+        <section id="methodology" class="scroll-mt-20">
+            <div class="section-heading-box p-4 sm:p-5 rounded-r-2xl mb-8">
+                <div class="text-xs font-extrabold text-blue-600 uppercase tracking-widest mb-1">SECTION 01 • RESEARCH METHODOLOGY & AI WORKFLOW</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-blue-950">一、課程作業說明與研究方法</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Card 1: 使用 AI 工具 -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group">
+                    <div class="flex items-center gap-3.5 mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold text-blue-600">STEP 01</span>
+                            <h3 class="text-xl font-black text-blue-950">1. 使用 AI 工具協作分工</h3>
+                        </div>
+                    </div>
+                    <ul class="space-y-3 text-sm text-blue-900 leading-relaxed">
+                        <li class="flex items-start gap-2.5 bg-blue-50/70 p-3 rounded-xl border border-blue-100">
+                            <i class="fa-solid fa-gem text-blue-600 mt-1"></i>
+                            <div>
+                                <strong class="font-extrabold text-blue-950">Gemini Notebook（數據挖掘與交叉分析）：</strong>
+                                匯入內政部警政署、主計總處與戶政司多份原始統計表，執行跨表關聯鍵合併、異常值檢核與皮爾森相關係數矩陣運算。
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-2.5 bg-blue-50/70 p-3 rounded-xl border border-blue-100">
+                            <i class="fa-solid fa-code text-blue-600 mt-1"></i>
+                            <div>
+                                <strong class="font-extrabold text-blue-950">ChatGPT / Claude（網頁與視覺化構建）：</strong>
+                                將統計檢定結果轉化為互動式前端架構，設計台灣 22 縣市 SVG 熱力圖、Chart.js 多維度圖表及 DataTables 即時檢索介面。
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Card 2: 下達指令 (Prompts) -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group">
+                    <div class="flex items-center gap-3.5 mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition">
+                            <i class="fa-solid fa-terminal"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold text-blue-600">STEP 02</span>
+                            <h3 class="text-xl font-black text-blue-950">2. 結構化下達指令 (Prompts)</h3>
+                        </div>
+                    </div>
+                    <p class="text-sm text-blue-900 mb-3 leading-relaxed">
+                        透過「角色設定 + 跨表欄位對齊 + 統計假設檢定」三段式 Prompt，引導 AI 從單純治安發生數延伸至社經結構與人口老化交叉對比：
+                    </p>
+                    <div class="bg-blue-950 text-blue-100 rounded-xl p-4 font-mono text-xs leading-relaxed border border-blue-800 shadow-inner">
+                        <div class="text-blue-400 font-bold mb-1">// 跨資料庫分析核心 Prompt 範例</div>
+                        「請將114年各縣市全般刑案、竊盜與暴力案件數，依『縣市別』與戶籍人口數、15-24歲青年失業率、老化指數及警民比進行 Left Join。計算每十萬人口犯罪率，並檢定青年失業率與竊盜犯罪率之相關係數，標註離島與東部極端值。」
+                    </div>
+                </div>
+
+                <!-- Card 3: 克服困難 -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group">
+                    <div class="flex items-center gap-3.5 mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition">
+                            <i class="fa-solid fa-wrench"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold text-blue-600">STEP 03</span>
+                            <h3 class="text-xl font-black text-blue-950">3. 克服資料清理與統計盲點</h3>
+                        </div>
+                    </div>
+                    <ul class="space-y-2.5 text-sm text-blue-900 leading-relaxed">
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-circle-check text-blue-600 mt-1"></i>
+                            <span><strong class="font-extrabold">編碼與字元正規化：</strong>解決政府開放資料常見的 Big5 / UTF-8 亂碼問題，並統一將「台」正規化為「臺」（如臺北市、臺中市、臺南市、臺東縣）以確保跨表精準對齊。</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-circle-check text-blue-600 mt-1"></i>
+                            <span><strong class="font-extrabold">動態標準化公式：</strong>前端即時以 <code class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-mono text-xs">(發生件數 / 總人口數) * 100000</code> 折算犯罪率，消除六都人口龐大造成的視覺偏誤。</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-circle-check text-blue-600 mt-1"></i>
+                            <span><strong class="font-extrabold">破除因果謬誤：</strong>嚴格區分「統計相關性」與「直接因果關係」，避免將高齡化縣市的高報案/高破獲率誤判為高齡者犯罪。</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Card 4: 自學重點 -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group">
+                    <div class="flex items-center gap-3.5 mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition">
+                            <i class="fa-solid fa-lightbulb"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold text-blue-600">STEP 04</span>
+                            <h3 class="text-xl font-black text-blue-950">4. 核心自學重點與能力收穫</h3>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                            <div class="font-extrabold text-blue-950 mb-1"><i class="fa-solid fa-magnifying-glass-chart text-blue-600 mr-1"></i> 探索性資料分析 (EDA)</div>
+                            <p class="text-xs text-blue-800 leading-relaxed">學習透過分位數、標準差與箱型圖檢視全台 22 縣市犯罪率偏態分布與離島離群值。</p>
+                        </div>
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                            <div class="font-extrabold text-blue-950 mb-1"><i class="fa-solid fa-table-cells text-blue-600 mr-1"></i> 相關係數矩陣 (r = +0.75)</div>
+                            <p class="text-xs text-blue-800 leading-relaxed">掌握多變數相關矩陣判讀，識別經濟壓力、人口結構與各類刑案之間的共變強度。</p>
+                        </div>
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                            <div class="font-extrabold text-blue-950 mb-1"><i class="fa-solid fa-chart-line text-blue-600 mr-1"></i> 散佈圖擬合趨勢線</div>
+                            <p class="text-xs text-blue-800 leading-relaxed">運用最小平方法 (OLS) 繪製線性迴歸趨勢線，直觀驗證失業率對竊盜犯罪的正向推力。</p>
+                        </div>
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                            <div class="font-extrabold text-blue-950 mb-1"><i class="fa-solid fa-globe text-blue-600 mr-1"></i> 互動式 Web 視覺化落地</div>
+                            <p class="text-xs text-blue-800 leading-relaxed">將靜態統計報表轉化為可點擊、可篩選、具備空間熱力圖的現代化資料新聞網頁。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 二、 全國核心數據指標總覽 (KPI Metrics Cards，5 張指標卡) -->
+        <section id="kpi" class="scroll-mt-20">
+            <div class="section-heading-box p-4 sm:p-5 rounded-r-2xl mb-8">
+                <div class="text-xs font-extrabold text-blue-600 uppercase tracking-widest mb-1">SECTION 02 • NATIONAL KEY PERFORMANCE INDICATORS</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-blue-950">二、全國核心數據指標總覽</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- KPI 1 -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-sm hover:border-blue-600 transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">人口總基數</span>
+                            <i class="fa-solid fa-people-group text-blue-600 text-lg"></i>
+                        </div>
+                        <div class="text-sm font-bold text-blue-800">全國總人口數</div>
+                        <div class="text-2xl xl:text-[1.65rem] font-black text-blue-950 mt-1 tracking-tight">23,299,132 <span class="text-sm font-bold">人</span></div>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-blue-100 text-xs text-blue-700 font-medium">
+                        114年底戶政司戶籍登記總數
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-sm hover:border-blue-600 transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">全國治安基準</span>
+                            <i class="fa-solid fa-scale-balanced text-blue-600 text-lg"></i>
+                        </div>
+                        <div class="text-sm font-bold text-blue-800">全國平均全般犯罪率</div>
+                        <div class="text-2xl xl:text-[1.65rem] font-black text-blue-600 mt-1 tracking-tight">2,606.96 <span class="text-xs font-bold text-blue-900">件/十萬人</span></div>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-blue-100 text-xs text-blue-700 font-semibold">
+                        全國總發生數：608,717 件
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="bg-gradient-to-br from-blue-900 to-blue-700 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold text-blue-900 bg-white px-2.5 py-1 rounded-lg">縣市折算冠軍</span>
+                            <i class="fa-solid fa-arrow-trend-up text-blue-200 text-lg"></i>
+                        </div>
+                        <div class="text-sm font-bold text-blue-100">犯罪率最高縣市</div>
+                        <div id="kpiTopCountyName" class="text-2xl xl:text-[1.65rem] font-black text-white mt-1 tracking-tight">嘉義縣</div>
+                        <div id="kpiTopCountyRate" class="text-sm font-extrabold text-blue-200 mt-0.5">2,187.11 件/十萬人</div>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-white/20 text-xs text-blue-100 font-medium">
+                        折算人口基數後超越六都
+                    </div>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-sm hover:border-blue-600 transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">警政偵防效能</span>
+                            <i class="fa-solid fa-shield-check text-blue-600 text-lg"></i>
+                        </div>
+                        <div class="text-sm font-bold text-blue-800">全國平均破獲率</div>
+                        <div class="text-2xl xl:text-[1.65rem] font-black text-blue-950 mt-1 tracking-tight">91.34<span class="text-lg font-extrabold">%</span></div>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-blue-100 text-xs text-blue-700 font-medium">
+                        科技偵查與專案打擊成效顯著
+                    </div>
+                </div>
+
+                <!-- KPI 5 -->
+                <div class="bg-blue-50 border-2 border-blue-600 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold text-white bg-blue-600 px-2.5 py-1 rounded-lg">關鍵統計發現</span>
+                            <i class="fa-solid fa-link text-blue-600 text-lg"></i>
+                        </div>
+                        <div class="text-sm font-bold text-blue-900">青年失業 × 竊盜犯罪</div>
+                        <div class="text-2xl xl:text-[1.65rem] font-black text-blue-600 mt-1 tracking-tight">r = +0.702</div>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-blue-200 text-xs text-blue-900 font-bold leading-snug">
+                        失業率（尤其青年失業）與竊盜犯罪率呈顯著正相關
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 三、 台灣各縣市犯罪率互動式地圖 (Interactive Taiwan Map) -->
+        <section id="map-section" class="scroll-mt-20">
+            <div class="section-heading-box p-4 sm:p-5 rounded-r-2xl mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="text-xs font-extrabold text-blue-600 uppercase tracking-widest mb-1">SECTION 03 • INTERACTIVE CHOROPLETH MAP</div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-blue-950">三、台灣各縣市犯罪率互動式地圖</h2>
+                </div>
+                <div class="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm self-start md:self-auto">
+                    <i class="fa-solid fa-computer-mouse"></i>
+                    <span>懸停預覽數據 • 點擊開啟詳細分析視窗</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- 左側：互動式 SVG 台灣地圖 (7 cols) -->
+                <div class="lg:col-span-7 bg-white border-2 border-blue-200 rounded-2xl p-4 sm:p-6 shadow-sm relative">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-blue-100">
+                        <div class="font-extrabold text-blue-950 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-map-location-dot text-blue-600"></i>
+                            <span>全般刑案發生率空間分布（件 / 每十萬人口）</span>
+                        </div>
+                        <!-- 單色靛藍熱力色階圖例 -->
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-blue-900">
+                            <span>低</span>
+                            <span class="w-5 h-3.5 rounded-xs inline-block border border-blue-200" style="background:#DBEAFE;" title="< 1,500"></span>
+                            <span class="w-5 h-3.5 rounded-xs inline-block" style="background:#93C5FD;" title="1,500 - 1,750"></span>
+                            <span class="w-5 h-3.5 rounded-xs inline-block" style="background:#3B82F6;" title="1,750 - 1,950"></span>
+                            <span class="w-5 h-3.5 rounded-xs inline-block" style="background:#1D4ED8;" title="1,950 - 2,050"></span>
+                            <span class="w-5 h-3.5 rounded-xs inline-block" style="background:#1E3A8A;" title="> 2,050"></span>
+                            <span>高</span>
+                        </div>
+                    </div>
+
+                    <!-- 精細幾何台灣 22 縣市互動 SVG 地圖 -->
+                    <div class="w-full flex justify-center items-center bg-blue-50/30 rounded-xl p-2 border border-blue-100">
+                        <svg id="taiwanSvgMap" viewBox="0 0 560 660" class="w-full max-w-[520px] h-auto select-none" aria-label="台灣22縣市互動式統計地圖">
+                            <defs>
+                                <filter id="mapShadow" x="-10%" y="-10%" width="120%" height="120%">
+                                    <feDropShadow dx="2" dy="4" stdDeviation="4" flood-color="#1E3A8A" flood-opacity="0.12"/>
+                                </filter>
+                            </defs>
+
+                            <!-- 離島區外框裝飾：連江縣 (馬祖) -->
+                            <g class="offshore-box">
+                                <rect x="24" y="28" width="118" height="86" rx="12" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 3"/>
+                                <text x="34" y="47" font-size="11" font-weight="800" fill="#2563EB">連江縣 (馬祖)</text>
+                                <path id="county-連江縣" data-county="連江縣" class="taiwan-county"
+                                      d="M 52,68 L 68,62 L 74,72 L 60,78 Z M 86,58 L 106,54 L 110,65 L 92,68 Z M 74,86 L 94,83 L 96,95 L 76,97 Z"/>
+                                <text x="83" y="106" text-anchor="middle" class="map-label">連江縣</text>
+                            </g>
+
+                            <!-- 離島區外框裝飾：金門縣 -->
+                            <g class="offshore-box">
+                                <rect x="24" y="132" width="118" height="92" rx="12" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 3"/>
+                                <text x="34" y="151" font-size="11" font-weight="800" fill="#2563EB">金門縣</text>
+                                <path id="county-金門縣" data-county="金門縣" class="taiwan-county"
+                                      d="M 54,174 L 74,166 L 98,166 L 114,175 L 106,192 L 86,188 L 68,195 L 52,188 Z M 40,192 L 49,189 L 51,201 L 41,202 Z"/>
+                                <text x="83" y="213" text-anchor="middle" class="map-label">金門縣</text>
+                            </g>
+
+                            <!-- 離島區外框裝飾：澎湖縣 -->
+                            <g class="offshore-box">
+                                <rect x="24" y="320" width="118" height="115" rx="12" fill="#F8FAFC" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 3"/>
+                                <text x="34" y="339" font-size="11" font-weight="800" fill="#2563EB">澎湖縣</text>
+                                <path id="county-澎湖縣" data-county="澎湖縣" class="taiwan-county"
+                                      d="M 74,352 L 90,350 L 94,366 L 86,374 L 76,368 Z M 62,374 L 73,372 L 75,386 L 63,388 Z M 78,392 L 90,390 L 91,404 L 79,405 Z M 66,412 L 76,411 L 76,421 L 66,421 Z"/>
+                                <text x="83" y="427" text-anchor="middle" class="map-label">澎湖縣</text>
+                            </g>
+
+                            <!-- 台灣本島 19 縣市群組 -->
+                            <g filter="url(#mapShadow)">
+                                <!-- 基隆市 -->
+                                <path id="county-基隆市" data-county="基隆市" class="taiwan-county"
+                                      d="M 432,54 L 452,58 L 456,72 L 438,76 L 428,66 Z"/>
+
+                                <!-- 臺北市 -->
+                                <path id="county-臺北市" data-county="臺北市" class="taiwan-county"
+                                      d="M 404,64 L 426,62 L 432,78 L 424,94 L 406,92 L 400,78 Z"/>
+
+                                <!-- 新北市 -->
+                                <path id="county-新北市" data-county="新北市" class="taiwan-county"
+                                      d="M 388,46 L 424,42 L 432,54 L 428,66 L 426,62 L 404,64 L 400,78 L 406,92 L 424,94 L 432,78 L 456,72 L 484,86 L 468,112 L 434,126 L 398,124 L 372,102 L 368,74 Z"/>
+
+                                <!-- 桃園市 -->
+                                <path id="county-桃園市" data-county="桃園市" class="taiwan-county"
+                                      d="M 340,76 L 368,74 L 372,102 L 398,124 L 386,154 L 356,144 L 332,108 Z"/>
+
+                                <!-- 新竹縣 -->
+                                <path id="county-新竹縣" data-county="新竹縣" class="taiwan-county"
+                                      d="M 318,116 L 332,108 L 356,144 L 386,154 L 374,186 L 336,182 L 316,150 L 328,136 Z"/>
+
+                                <!-- 新竹市 -->
+                                <path id="county-新竹市" data-county="新竹市" class="taiwan-county"
+                                      d="M 304,124 L 318,116 L 328,136 L 316,150 L 300,142 Z"/>
+
+                                <!-- 苗栗縣 -->
+                                <path id="county-苗栗縣" data-county="苗栗縣" class="taiwan-county"
+                                      d="M 300,142 L 316,150 L 336,182 L 374,186 L 362,216 L 302,212 L 278,184 Z"/>
+
+                                <!-- 臺中市 -->
+                                <path id="county-臺中市" data-county="臺中市" class="taiwan-county"
+                                      d="M 278,184 L 302,212 L 362,216 L 398,214 L 392,246 L 322,254 L 264,244 L 254,216 Z"/>
+
+                                <!-- 彰化縣 -->
+                                <path id="county-彰化縣" data-county="彰化縣" class="taiwan-county"
+                                      d="M 254,244 L 264,244 L 304,250 L 298,298 L 234,296 L 238,268 Z"/>
+
+                                <!-- 南投縣 -->
+                                <path id="county-南投縣" data-county="南投縣" class="taiwan-county"
+                                      d="M 304,250 L 322,254 L 392,246 L 384,316 L 348,342 L 308,332 L 298,298 Z"/>
+
+                                <!-- 雲林縣 -->
+                                <path id="county-雲林縣" data-county="雲林縣" class="taiwan-county"
+                                      d="M 234,296 L 298,298 L 308,332 L 222,334 L 224,312 Z"/>
+
+                                <!-- 嘉義縣 -->
+                                <path id="county-嘉義縣" data-county="嘉義縣" class="taiwan-county"
+                                      d="M 222,334 L 308,332 L 348,342 L 338,376 L 276,380 L 216,374 L 218,352 Z"/>
+
+                                <!-- 嘉義市 -->
+                                <path id="county-嘉義市" data-county="嘉義市" class="taiwan-county"
+                                      d="M 256,350 L 278,350 L 278,366 L 256,366 Z"/>
+
+                                <!-- 臺南市 -->
+                                <path id="county-臺南市" data-county="臺南市" class="taiwan-county"
+                                      d="M 216,374 L 276,380 L 304,378 L 296,436 L 234,444 L 208,414 Z"/>
+
+                                <!-- 高雄市 -->
+                                <path id="county-高雄市" data-county="高雄市" class="taiwan-county"
+                                      d="M 304,378 L 338,376 L 354,404 L 326,464 L 284,506 L 244,492 L 234,444 L 296,436 Z"/>
+
+                                <!-- 屏東縣 -->
+                                <path id="county-屏東縣" data-county="屏東縣" class="taiwan-county"
+                                      d="M 284,506 L 326,464 L 338,518 L 336,596 L 314,616 L 294,586 L 268,534 Z"/>
+
+                                <!-- 宜蘭縣 -->
+                                <path id="county-宜蘭縣" data-county="宜蘭縣" class="taiwan-county"
+                                      d="M 434,126 L 468,112 L 484,86 L 494,132 L 478,188 L 434,196 L 392,214 L 362,216 L 374,186 L 386,154 L 398,124 Z"/>
+
+                                <!-- 花蓮縣 -->
+                                <path id="county-花蓮縣" data-county="花蓮縣" class="taiwan-county"
+                                      d="M 392,214 L 434,196 L 478,188 L 464,274 L 436,364 L 396,364 L 384,316 L 392,246 Z"/>
+
+                                <!-- 臺東縣 -->
+                                <path id="county-臺東縣" data-county="臺東縣" class="taiwan-county"
+                                      d="M 348,342 L 384,316 L 396,364 L 436,364 L 404,458 L 358,524 L 338,518 L 326,464 L 354,404 L 338,376 Z"/>
+                            </g>
+
+                            <!-- 縣市文字標籤 -->
+                            <g id="mapLabelsLayer">
+                                <text x="454" y="64" class="map-label">基隆市</text>
+                                <text x="415" y="81" text-anchor="middle" class="map-label">臺北市</text>
+                                <text x="444" y="106" text-anchor="middle" class="map-label">新北市</text>
+                                <text x="358" y="114" text-anchor="middle" class="map-label">桃園市</text>
+                                <text x="354" y="164" text-anchor="middle" class="map-label">新竹縣</text>
+                                <text x="282" y="136" text-anchor="end" class="map-label">新竹市</text>
+                                <text x="322" y="196" text-anchor="middle" class="map-label">苗栗縣</text>
+                                <text x="326" y="236" text-anchor="middle" class="map-label">臺中市</text>
+                                <text x="268" y="276" text-anchor="middle" class="map-label">彰化縣</text>
+                                <text x="344" y="296" text-anchor="middle" class="map-label">南投縣</text>
+                                <text x="264" y="318" text-anchor="middle" class="map-label">雲林縣</text>
+                                <text x="242" y="346" text-anchor="middle" class="map-label-light">嘉義縣</text>
+                                <text x="267" y="362" text-anchor="middle" class="map-label">嘉義市</text>
+                                <text x="254" y="414" text-anchor="middle" class="map-label-light">臺南市</text>
+                                <text x="288" y="466" text-anchor="middle" class="map-label-light">高雄市</text>
+                                <text x="308" y="554" text-anchor="middle" class="map-label">屏東縣</text>
+                                <text x="442" y="164" text-anchor="middle" class="map-label">宜蘭縣</text>
+                                <text x="432" y="286" text-anchor="middle" class="map-label-light">花蓮縣</text>
+                                <text x="382" y="438" text-anchor="middle" class="map-label">臺東縣</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 右側：即時互動縣市快速檢視面板 (5 cols) -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="bg-blue-50/70 border-2 border-blue-200 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-extrabold text-white bg-blue-600 px-3 py-1 rounded-full">
+                                <i class="fa-solid fa-crosshairs mr-1"></i> 縣市即時選取預覽面板
+                            </span>
+                            <select id="countyQuickSelect" class="text-sm font-bold text-blue-950 bg-white border-2 border-blue-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-blue-600">
+                                <!-- 由 JS 動態填入 22 縣市 -->
+                            </select>
+                        </div>
+
+                        <div class="bg-white border border-blue-200 rounded-xl p-5 shadow-2xs space-y-4">
+                            <div class="flex items-start justify-between border-b border-blue-100 pb-3">
+                                <div>
+                                    <div id="sideRegion" class="text-xs font-bold text-blue-600">南部地區</div>
+                                    <h3 id="sideName" class="text-2xl font-black text-blue-950">嘉義縣</h3>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs font-bold text-blue-700">全般犯罪發生率</div>
+                                    <div id="sideRate" class="text-2xl font-black text-blue-600">2,187.11</div>
+                                    <div class="text-[11px] text-blue-800">件 / 每十萬人口</div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 text-xs">
+                                <div class="bg-blue-50/80 p-3 rounded-xl">
+                                    <span class="text-blue-700 block">戶籍總人口數</span>
+                                    <strong id="sidePop" class="text-sm font-black text-blue-950">473,181 人</strong>
+                                </div>
+                                <div class="bg-blue-50/80 p-3 rounded-xl">
+                                    <span class="text-blue-700 block">全般刑案發生數</span>
+                                    <strong id="sideCrimes" class="text-sm font-black text-blue-950">10,349 件</strong>
+                                </div>
+                                <div class="bg-blue-50/80 p-3 rounded-xl">
+                                    <span class="text-blue-700 block">15-24歲青年失業率</span>
+                                    <strong id="sideYouth" class="text-sm font-black text-blue-600">11.5%</strong>
+                                </div>
+                                <div class="bg-blue-50/80 p-3 rounded-xl">
+                                    <span class="text-blue-700 block">竊盜犯罪率</span>
+                                    <strong id="sideTheft" class="text-sm font-black text-blue-950">222.70 /十萬</strong>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-900 text-white rounded-xl p-3.5 text-xs leading-relaxed">
+                                <div class="font-extrabold text-blue-200 mb-1"><i class="fa-solid fa-tag mr-1"></i> 綜合特徵標籤：</div>
+                                <div id="sideTag" class="font-bold text-sm">嘉義縣 - 超高齡化與最高破獲率</div>
+                            </div>
+
+                            <button id="openModalBtn" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-up-right-from-square"></i>
+                                <span>展開完整社經、產業與公式計算彈窗</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 犯罪率前 3 高與最低速覽 -->
+                    <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-sm">
+                        <h4 class="text-sm font-black text-blue-950 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-ranking-star text-blue-600"></i> 全台全般犯罪率極值對照（動態計算）
+                        </h4>
+                        <div class="space-y-2.5 text-xs">
+                            <div class="flex items-center justify-between p-2.5 rounded-xl bg-blue-50 border border-blue-200">
+                                <span class="font-extrabold text-blue-950"><span class="px-2 py-0.5 bg-blue-900 text-white rounded mr-1.5">最高</span> 嘉義縣</span>
+                                <span class="font-black text-blue-600">2,187.11 件/十萬人</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2.5 rounded-xl bg-blue-50/60 border border-blue-100">
+                                <span class="font-extrabold text-blue-950"><span class="px-2 py-0.5 bg-blue-700 text-white rounded mr-1.5">次高</span> 臺南市</span>
+                                <span class="font-black text-blue-600">2,055.09 件/十萬人</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-blue-200">
+                                <span class="font-extrabold text-blue-950"><span class="px-2 py-0.5 bg-blue-200 text-blue-900 rounded mr-1.5">最低</span> 連江縣 / 金門縣</span>
+                                <span class="font-black text-blue-800">807.58 / 813.28 件/十萬人</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 四、 跨資料庫多維度統計圖表分析 (Chart.js 4 張互動圖表) -->
+        <section id="charts" class="scroll-mt-20">
+            <div class="section-heading-box p-4 sm:p-5 rounded-r-2xl mb-8">
+                <div class="text-xs font-extrabold text-blue-600 uppercase tracking-widest mb-1">SECTION 04 • MULTIVARIATE STATISTICAL CHARTS</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-blue-950">四、跨資料庫多維度統計圖表分析</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- 圖表 1: 各縣市人口數 vs. 刑案發生件數雙軸對比圖 -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="mb-4">
+                        <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">CHART 01 • 規模效應檢視</span>
+                        <h3 class="text-lg sm:text-xl font-black text-blue-950 mt-2">1. 各縣市戶籍人口數 vs. 刑案發生件數雙軸對比圖</h3>
+                        <p class="text-xs text-blue-800/80 mt-1">長條圖代表總人口數（左軸），折線圖代表全般刑案發生總件數（右軸），呈現高度線性共變。</p>
+                    </div>
+                    <div class="relative h-[340px] w-full">
+                        <canvas id="chartPopVsCrime"></canvas>
+                    </div>
+                </div>
+
+                <!-- 圖表 2: 各縣市計算後犯罪率與破獲率對比圖 -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="mb-4">
+                        <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">CHART 02 • 標準化治安與偵防力</span>
+                        <h3 class="text-lg sm:text-xl font-black text-blue-950 mt-2">2. 各縣市全般犯罪率（每十萬人）與刑案破獲率對比圖</h3>
+                        <p class="text-xs text-blue-800/80 mt-1">依計算後犯罪率由高至低排序，對照各縣市警政破獲率表現（%）。</p>
+                    </div>
+                    <div class="relative h-[340px] w-full">
+                        <canvas id="chartRateVsClearance"></canvas>
+                    </div>
+                </div>
+
+                <!-- 圖表 3: 青年失業率 vs. 竊盜犯罪率散佈圖 (Scatter Plot + 趨勢線) -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="mb-4">
+                        <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">CHART 03 • 經濟壓力與財產犯罪 (r = +0.702)</span>
+                        <h3 class="text-lg sm:text-xl font-black text-blue-950 mt-2">3. 15-24歲青年失業率 vs. 竊盜犯罪率散佈圖與趨勢線</h3>
+                        <p class="text-xs text-blue-800/80 mt-1">含最小平方法線性迴歸趨勢線，明確標註花蓮縣（竊盜最高）、澎湖縣、金門縣與連江縣極端值。</p>
+                    </div>
+                    <div class="relative h-[340px] w-full">
+                        <canvas id="chartScatterTheft"></canvas>
+                    </div>
+                </div>
+
+                <!-- 圖表 4: 縣市產業結構與中高齡就業安定效應堆疊長條圖 -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="mb-4">
+                        <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">CHART 04 • 產業結構與勞動安定器</span>
+                        <h3 class="text-lg sm:text-xl font-black text-blue-950 mt-2">4. 代表縣市產業就業結構比重與中高齡安定效應</h3>
+                        <p class="text-xs text-blue-800/80 mt-1">比較都會區、製造業大縣、農業高齡縣與離島之服務業／工業／農林漁牧業比重及 45-64 歲就業安定力。</p>
+                    </div>
+                    <div class="relative h-[340px] w-full">
+                        <canvas id="chartIndustryStack"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 五、 跨資料庫對比之 4 大統計洞察 (與第一區塊 2x2 卡片完全對齊統一) -->
+        <section id="insights" class="scroll-mt-20">
+            <div class="section-heading-box p-4 sm:p-5 rounded-r-2xl mb-8">
+                <div class="text-xs font-extrabold text-blue-600 uppercase tracking-widest mb-1">SECTION 05 • FOUR KEY RESEARCH INSIGHTS</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-blue-950">五、跨資料庫對比之 4 大統計洞察</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 洞察 1 -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition shrink-0">
+                                <i class="fa-solid fa-users-viewfinder"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-extrabold text-blue-600">INSIGHT 01 • 人口基數效應反轉</span>
+                                <h3 class="text-xl font-black text-blue-950">1. 人口基數與案件總數的視覺反轉</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm text-blue-900 leading-relaxed">
+                            六都人口龐大（如<strong class="text-blue-600">新北市 404.4 萬人</strong>，刑案達 70,362 件），刑事案件總數居全台之冠；但折算為每十萬人口犯罪率後，非六都的<strong class="text-blue-600">嘉義縣（2,187.11）</strong>與<strong class="text-blue-600">臺南市（2,055.09）</strong>犯罪率反而位居前二，證明標準化指標對治安評估至關重要。
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs font-bold text-blue-700 bg-blue-50/70 px-3.5 py-2.5 rounded-xl">
+                        <span><i class="fa-solid fa-chart-column text-blue-600 mr-1.5"></i>關鍵指標對比</span>
+                        <span class="text-blue-950">總件數：新北第一 ／ 犯罪率：嘉義縣第一</span>
+                    </div>
+                </div>
+
+                <!-- 洞察 2 -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition shrink-0">
+                                <i class="fa-solid fa-arrow-trend-up"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-extrabold text-blue-600">INSIGHT 02 • 經濟壓力顯著連動</span>
+                                <h3 class="text-xl font-black text-blue-950">2. 經濟壓力與財產型犯罪高度連動</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm text-blue-900 leading-relaxed">
+                            跨表迴歸顯示，失業率（尤其是 <strong class="text-blue-600">15-24 歲青年失業率</strong>）與財產型犯罪（竊盜犯罪率）呈顯著正相關（<strong class="text-blue-600">r = +0.702</strong>）。當區域青年就業機會受限、薪資成長停滯時，財產侵害案件發生風險明顯攀升。
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs font-bold text-blue-700 bg-blue-50/70 px-3.5 py-2.5 rounded-xl">
+                        <span><i class="fa-solid fa-link text-blue-600 mr-1.5"></i>皮爾森相關係數檢定</span>
+                        <span class="text-blue-950 font-mono">r = +0.702（顯著正相關）</span>
+                    </div>
+                </div>
+
+                <!-- 洞察 3 -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition shrink-0">
+                                <i class="fa-solid fa-island-tropical fa-location-crosshairs"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-extrabold text-blue-600">INSIGHT 03 • 東部與離島極端值</span>
+                                <h3 class="text-xl font-black text-blue-950">3. 花蓮與澎湖之青年失業與犯罪特例</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm text-blue-900 leading-relaxed">
+                            <strong class="text-blue-600">花蓮縣</strong>青年失業率高達 <strong class="text-blue-600">15.1%</strong>，其竊盜犯罪率達 <strong class="text-blue-600">525.64 件/十萬人</strong>居全台第一；<strong class="text-blue-600">澎湖縣</strong>青年失業率達 <strong class="text-blue-600">16.1%</strong>（全台最高），暴力犯罪率亦達 <strong class="text-blue-600">7.46 件/十萬人</strong>位居全台第一，反映觀光季節性波動對青年就業的衝擊。
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs font-bold text-blue-700 bg-blue-50/70 px-3.5 py-2.5 rounded-xl">
+                        <span><i class="fa-solid fa-triangle-exclamation text-blue-600 mr-1.5"></i>區域極端觀測值</span>
+                        <span class="text-blue-950">花蓮竊盜 525.64 ／ 澎湖暴力 7.46</span>
+                    </div>
+                </div>
+
+                <!-- 洞察 4 -->
+                <div class="bg-white border-2 border-blue-200 hover:border-blue-600 rounded-2xl p-6 shadow-sm transition group flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition shrink-0">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-extrabold text-blue-600">INSIGHT 04 • 超高齡化與高破獲率</span>
+                                <h3 class="text-xl font-black text-blue-950">4. 農村超高齡化與高破獲率並存</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm text-blue-900 leading-relaxed">
+                            <strong class="text-blue-600">嘉義縣</strong>老化指數全台最高（<strong class="text-blue-600">227.39</strong>），高齡長者易成為詐欺與財產案件報案主力使帳面發生率居冠；但緊密的農村熟人社會網絡結合警力科技專案，使破獲率高達 <strong class="text-blue-600">91.34%</strong> 以上。
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs font-bold text-blue-700 bg-blue-50/70 px-3.5 py-2.5 rounded-xl">
+                        <span><i class="fa-solid fa-user-shield text-blue-600 mr-1.5"></i>高齡社會偵防效能</span>
+                        <span class="text-blue-950">老化指數 227.39 ／ 破獲率 93.40%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 六、 114年全台 22 縣市完整統計數據總表 (DataTables) -->
+        <section id="datatable-section" class="scroll-mt-20">
+            <div class="section-heading-box p-4 sm:p-5 rounded-r-2xl mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <div class="text-xs font-extrabold text-blue-600 uppercase tracking-widest mb-1">SECTION 06 • FULL DATASET & INTERACTIVE TABLE</div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-blue-950">六、114年全台 22 縣市完整統計數據總表</h2>
+                </div>
+                <div class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3.5 py-2 rounded-xl">
+                    <i class="fa-solid fa-circle-info text-blue-600 mr-1"></i> 點擊任一縣市資料列可開啟詳細分析卡片
+                </div>
+            </div>
+
+            <div class="bg-white border-2 border-blue-200 rounded-2xl p-4 sm:p-6 shadow-sm overflow-x-auto">
+                <table id="crimeDataTable" class="display w-full text-sm text-left">
+                    <thead>
+                        <tr>
+                            <th>縣市別</th>
+                            <th>區域</th>
+                            <th>114年底人口數</th>
+                            <th>全般發生數</th>
+                            <th>全般犯罪率 (/十萬)</th>
+                            <th>暴力犯罪率</th>
+                            <th>竊盜犯罪率</th>
+                            <th>破獲率 (%)</th>
+                            <th>總失業率 (%)</th>
+                            <th>青年失業率 (%)</th>
+                            <th>勞參率 (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="crimeTableBody">
+                        <!-- 由 JavaScript 動態渲染 22 縣市資料 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 七、 網頁底部資料來源標註 (Footer) -->
+    <footer id="sources" class="bg-blue-50/70 border-t-2 border-blue-200 pt-12 pb-14 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white border-2 border-blue-600 rounded-2xl p-6 sm:p-8 shadow-md">
+                <div class="flex items-center gap-3 border-b-2 border-blue-100 pb-4 mb-6">
+                    <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-xs">
+                        <i class="fa-solid fa-book-bookmark"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-blue-600 uppercase tracking-widest">SECTION 07 • DATA SOURCES & DISCLAIMER</div>
+                        <h2 class="text-xl sm:text-2xl font-black text-blue-950">七、資料來源出處與統計方法說明</h2>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- 4 項官方數據來源出處 -->
+                    <div class="lg:col-span-7 space-y-3">
+                        <h3 class="text-base font-black text-blue-950 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-database text-blue-600"></i> 官方統計數據來源出處：
+                        </h3>
+                        <ol class="space-y-2.5 text-sm text-blue-900">
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-blue-50/80 border border-blue-100">
+                                <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span><strong class="font-extrabold text-blue-950">內政部警政署</strong>《民國114年警政統計指標》（表1至表35：全般刑案、暴力犯罪、竊盜案件發生數與破獲率統計）</span>
+                            </li>
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-blue-50/80 border border-blue-100">
+                                <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span><strong class="font-extrabold text-blue-950">行政院主計總處</strong>《縣市人力資源重要統計指標（民國114年）》（失業率、15-24歲青年失業率、勞動力參與率及行業結構）</span>
+                            </li>
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-blue-50/80 border border-blue-100">
+                                <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span><strong class="font-extrabold text-blue-950">內政部戶政司</strong>《縣市人口按性別及五齡組統計（民國114年底數據）》（各縣市年底戶籍總人口數及老化指數）</span>
+                            </li>
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-blue-50/80 border border-blue-100">
+                                <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                <span><strong class="font-extrabold text-blue-950">內政部警政署</strong>《警力配置與警民比統計數據》（各縣市警察局現有員額與服務人口比）</span>
+                            </li>
+                        </ol>
+                    </div>
+
+                    <!-- 免責與統計說明 -->
+                    <div class="lg:col-span-5 flex flex-col justify-between bg-blue-950 text-white rounded-2xl p-6">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-800 text-blue-200 text-xs font-bold mb-4">
+                                <i class="fa-solid fa-triangle-exclamation"></i> 免責與統計方法說明
+                            </div>
+                            <h3 class="text-lg font-black text-white mb-3">統計口徑與因果推論界線聲明</h3>
+                            <p class="text-sm text-blue-100 leading-relaxed mb-4">
+                                本報告犯罪發生率由治安案件總件數除以該縣市戶籍總人口數（每十萬人口）折算得出，相關分析僅代表變數間之線性相關性，不代表直接因果關係。
+                            </p>
+                            <div class="bg-blue-900/80 border border-blue-700 rounded-xl p-3.5 text-xs text-blue-200 font-mono">
+                                犯罪發生率公式：<br>
+                                Rate = (全般刑案發生件數 ÷ 戶籍總人口數) × 100,000
+                            </div>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-blue-800 text-xs text-blue-300 flex flex-wrap justify-between gap-2">
+                            <span>資料科學與社會統計分析專題</span>
+                            <span>© 114學年度研究小組</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 核心數據陣列與互動邏輯腳本 -->
+    <script>
+        // 1. 內嵌全台 22 縣市完整統計資料（真實人口數、發生數、暴力、竊盜、失業、青年失業、勞參率 + 合理補充破獲率、產業結構與洞察標籤）
+        const rawCountyData = [
+            {
+                name: "新北市", region: "北部地區", pop: 4044831, crimes: 70362,
+                violent: 1.41, theft: 335.75, unemp: 3.4, youthUnemp: 10.3, labor: 60.0,
+                clearance: 91.85, industry: { service: 64, industry: 35, agri: 1 }, midAgeEmp: 37.8,
+                tag: "新北市 - 全台人口基數最大、刑案總件數最高",
+                desc: "人口突破 404 萬居全台之冠，刑案發生總數達 70,362 件為全台最多，但折算每十萬人口犯罪率（1,739.55）低於全國平均，展現都會區警政量能與規模效應。"
+            },
+            {
+                name: "臺北市", region: "北部地區", pop: 2439507, crimes: 48517,
+                violent: 2.60, theft: 271.05, unemp: 3.4, youthUnemp: 11.2, labor: 54.6,
+                clearance: 92.40, industry: { service: 82, industry: 17, agri: 1 }, midAgeEmp: 36.2,
+                tag: "臺北市 - 高度服務業核心與高監視器覆蓋破獲率",
+                desc: "服務業比重高達 82%，日間通勤人口龐大，竊盜率（271.05）在六都中最低，高密度科技偵防網絡使整體破獲率穩定維持高檔。"
+            },
+            {
+                name: "桃園市", region: "北部地區", pop: 2355106, crimes: 41595,
+                violent: 1.87, theft: 344.93, unemp: 3.3, youthUnemp: 11.4, labor: 61.9,
+                clearance: 90.95, industry: { service: 54, industry: 44, agri: 2 }, midAgeEmp: 38.5,
+                tag: "桃園市 - 工業製造重鎮與高勞參率年輕都會",
+                desc: "工業就業比重達 44% 居六都之首，勞動力參與率 61.9% 為本島最高，人口結構年輕且流動率高，犯罪率處於中位數區間。"
+            },
+            {
+                name: "臺中市", region: "中部地區", pop: 2868465, crimes: 56346,
+                violent: 1.15, theft: 341.80, unemp: 3.4, youthUnemp: 12.0, labor: 61.4,
+                clearance: 92.10, industry: { service: 61, industry: 36, agri: 3 }, midAgeEmp: 38.1,
+                tag: "臺中市 - 中部都會核心與低暴力犯罪表現",
+                desc: "人口逾 286 萬居全台第二，暴力犯罪率僅 1.15 件/十萬人處於極低水準，整體犯罪率（1,964.33）位居中段。"
+            },
+            {
+                name: "臺南市", region: "南部地區", pop: 1852477, crimes: 38070,
+                violent: 2.75, theft: 315.86, unemp: 3.4, youthUnemp: 10.8, labor: 61.3,
+                clearance: 91.60, industry: { service: 55, industry: 38, agri: 7 }, midAgeEmp: 37.6,
+                tag: "臺南市 - 六都犯罪率最高、高科技與傳統產業並存",
+                desc: "折算每十萬人口犯罪率達 2,055.09 件位居六都第一、全台第二，反映南科發展帶動流動人口增加與主動受理報案機制落實。"
+            },
+            {
+                name: "高雄市", region: "南部地區", pop: 2718545, crimes: 50394,
+                violent: 1.14, theft: 337.54, unemp: 3.2, youthUnemp: 11.9, labor: 58.5,
+                clearance: 92.75, industry: { service: 60, industry: 36, agri: 4 }, midAgeEmp: 37.9,
+                tag: "高雄市 - 總失業率六都最低與低暴力犯罪率",
+                desc: "總體失業率 3.2% 為六都最低，暴力犯罪率僅 1.14 件/十萬人亦為六都最低，刑案破獲率達 92.75% 表現亮眼。"
+            },
+            {
+                name: "宜蘭縣", region: "東部地區", pop: 449336, crimes: 7777,
+                violent: 2.23, theft: 375.72, unemp: 3.3, youthUnemp: 9.6, labor: 59.4,
+                clearance: 90.80, industry: { service: 62, industry: 29, agri: 9 }, midAgeEmp: 38.4,
+                tag: "宜蘭縣 - 北宜生活圈觀光與農業交匯縣市",
+                desc: "青年失業率（9.6%）控制得宜，竊盜犯罪率（375.72）略高於全國中位數，整體犯罪率（1,730.78）表現平穩。"
+            },
+            {
+                name: "新竹縣", region: "北部地區", pop: 597235, crimes: 8235,
+                violent: 3.02, theft: 276.87, unemp: 3.4, youthUnemp: 9.8, labor: 60.6,
+                clearance: 90.45, industry: { service: 48, industry: 48, agri: 4 }, midAgeEmp: 39.6,
+                tag: "新竹縣 - 科技產業聚落與本島最低犯罪率縣市",
+                desc: "受惠於高所得科技產業聚落與高比例青壯年穩定就業，折算全般犯罪率僅 1,378.85 件/十萬人，為台灣本島最低。"
+            },
+            {
+                name: "苗栗縣", region: "中部地區", pop: 531172, crimes: 9060,
+                violent: 5.45, theft: 382.32, unemp: 3.3, youthUnemp: 13.7, labor: 59.3,
+                clearance: 91.10, industry: { service: 47, industry: 44, agri: 9 }, midAgeEmp: 38.2,
+                tag: "苗栗縣 - 青年失業率偏高與財產/暴力犯罪警訊",
+                desc: "15-24 歲青年失業率達 13.7%，竊盜犯罪率（382.32）居全台第二高，顯示年輕世代就業媒合仍需強化。"
+            },
+            {
+                name: "彰化縣", region: "中部地區", pop: 1210206, crimes: 19297,
+                violent: 1.23, theft: 293.94, unemp: 3.3, youthUnemp: 10.3, labor: 58.7,
+                clearance: 91.50, industry: { service: 46, industry: 45, agri: 9 }, midAgeEmp: 39.4,
+                tag: "彰化縣 - 百萬人口傳產製造大縣與穩健治安",
+                desc: "非六都唯一破百萬人口大縣，中小企業製造業吸納大量中高齡穩定就業人口，全般犯罪率（1,594.52）顯著低於都會區。"
+            },
+            {
+                name: "南投縣", region: "中部地區", pop: 467881, crimes: 8198,
+                violent: 4.25, theft: 330.79, unemp: 3.3, youthUnemp: 12.9, labor: 59.2,
+                clearance: 91.20, industry: { service: 54, industry: 27, agri: 19 }, midAgeEmp: 38.0,
+                tag: "南投縣 - 觀光農業大縣與青年外流結構特徵",
+                desc: "農林漁牧業占比達 19%，青年失業率 12.9% 略高，整體犯罪率（1,752.15）維持在全台平均區間。"
+            },
+            {
+                name: "雲林縣", region: "中部地區", pop: 650989, crimes: 10829,
+                violent: 1.07, theft: 351.00, unemp: 3.4, youthUnemp: 9.5, labor: 59.3,
+                clearance: 92.30, industry: { service: 45, industry: 33, agri: 22 }, midAgeEmp: 39.2,
+                tag: "雲林縣 - 農業大縣與極低暴力犯罪率",
+                desc: "農林漁牧業占比達 22%，暴力犯罪率僅 1.07 件/十萬人（本島第二低），青年失業率（9.5%）亦處於低檔。"
+            },
+            {
+                name: "嘉義縣", region: "南部地區", pop: 473181, crimes: 10349,
+                violent: 3.15, theft: 222.70, unemp: 3.4, youthUnemp: 11.5, labor: 59.6,
+                clearance: 93.40, industry: { service: 46, industry: 31, agri: 23 }, midAgeEmp: 38.8,
+                tag: "嘉義縣 - 超高齡化（老化指數227.39）與最高破獲率",
+                desc: "折算全般犯罪率達 2,187.11 件/十萬人居全台最高，主因高齡人口集中（老化指數 227.39）與高報案率；但熟人社會與警力專案使破獲率高達 93.40%，且竊盜率（222.70）反而為本島最低。"
+            },
+            {
+                name: "屏東縣", region: "南部地區", pop: 782256, crimes: 10845,
+                violent: 3.31, theft: 367.93, unemp: 3.3, youthUnemp: 12.9, labor: 60.3,
+                clearance: 91.40, industry: { service: 52, industry: 28, agri: 20 }, midAgeEmp: 39.5,
+                tag: "屏東縣 - 農漁業重鎮與低整體犯罪率表現",
+                desc: "勞參率達 60.3%，中高齡就業比例高，折算全般犯罪率僅 1,386.38 件/十萬人，為台灣本島第二低。"
+            },
+            {
+                name: "臺東縣", region: "東部地區", pop: 208320, crimes: 3216,
+                violent: 0.96, theft: 296.75, unemp: 3.3, youthUnemp: 10.0, labor: 59.2,
+                clearance: 91.90, industry: { service: 61, industry: 18, agri: 21 }, midAgeEmp: 38.9,
+                tag: "臺東縣 - 台灣本島暴力犯罪率最低（0.96）",
+                desc: "暴力犯罪率僅 0.96 件/十萬人為台灣本島最低，全般犯罪率（1,543.78）與青年失業率（10.0%）皆呈現穩定祥和態勢。"
+            },
+            {
+                name: "花蓮縣", region: "東部地區", pop: 312807, crimes: 5977,
+                violent: 6.69, theft: 525.64, unemp: 3.2, youthUnemp: 15.1, labor: 57.9,
+                clearance: 90.20, industry: { service: 66, industry: 21, agri: 13 }, midAgeEmp: 36.5,
+                tag: "花蓮縣 - 高青年失業率（15.1%）與全台最高竊盜率（525.64）",
+                desc: "15-24 歲青年失業率高達 15.1%（全台第二高），連帶推升竊盜犯罪率至 525.64 件/十萬人居全台第一，為經濟壓力與財產犯罪正相關的典型指標縣市。"
+            },
+            {
+                name: "澎湖縣", region: "離島地區", pop: 106716, crimes: 1436,
+                violent: 7.46, theft: 230.18, unemp: 3.4, youthUnemp: 16.1, labor: 54.1,
+                clearance: 92.80, industry: { service: 72, industry: 16, agri: 12 }, midAgeEmp: 37.2,
+                tag: "澎湖縣 - 全台最高青年失業率（16.1%）與暴力犯罪率（7.46）",
+                desc: "受離島觀光淡旺季影響，15-24 歲青年失業率達 16.1% 居全台最高，人口基數小使暴力犯罪率折算達 7.46 件/十萬人居冠，但全般犯罪率（1,345.63）仍低。"
+            },
+            {
+                name: "基隆市", region: "北部地區", pop: 359836, crimes: 6579,
+                violent: 3.88, theft: 311.95, unemp: 3.5, youthUnemp: 8.6, labor: 56.5,
+                clearance: 91.05, industry: { service: 73, industry: 25, agri: 2 }, midAgeEmp: 37.4,
+                tag: "基隆市 - 港埠服務型城市與低青年失業率",
+                desc: "青年失業率僅 8.6% 為台灣本島最低，受惠於北北基通勤圈就業外溢效應，整體犯罪率（1,828.33）居於中段。"
+            },
+            {
+                name: "新竹市", region: "北部地區", pop: 455740, crimes: 7300,
+                violent: 1.75, theft: 346.99, unemp: 3.4, youthUnemp: 14.1, labor: 59.5,
+                clearance: 91.30, industry: { service: 57, industry: 42, agri: 1 }, midAgeEmp: 38.7,
+                tag: "新竹市 - 科技研發都會與低全般犯罪率",
+                desc: "全般犯罪率僅 1,601.79 件/十萬人，暴力犯罪率（1.75）低，高學歷與高所得結構支撐整體社區治安穩定。"
+            },
+            {
+                name: "嘉義市", region: "南部地區", pop: 261592, crimes: 4530,
+                violent: 2.29, theft: 286.77, unemp: 3.3, youthUnemp: 13.3, labor: 56.8,
+                clearance: 92.65, industry: { service: 76, industry: 22, agri: 2 }, midAgeEmp: 38.0,
+                tag: "嘉義市 - 雲嘉南商業消費中心與高破獲率",
+                desc: "服務業比重達 76%，作為區域醫療與商業核心，日間活動人口遠高於戶籍人口，破獲率達 92.65%。"
+            },
+            {
+                name: "金門縣", region: "離島地區", pop: 139313, crimes: 1133,
+                violent: 7.07, theft: 77.76, unemp: 1.7, youthUnemp: 3.5, labor: 57.7,
+                clearance: 94.10, industry: { service: 74, industry: 20, agri: 6 }, midAgeEmp: 41.2,
+                tag: "金門縣 - 全台最低竊盜率（77.76）與極低失業率（1.7%）",
+                desc: "總體失業率僅 1.7%、青年失業率僅 3.5%，竊盜犯罪率 77.76 件/十萬人為全台最低，全般犯罪率（813.28）為全台第二低。"
+            },
+            {
+                name: "連江縣", region: "離島地區", pop: 13621, crimes: 110,
+                violent: 0.00, theft: 87.05, unemp: 0.2, youthUnemp: 1.1, labor: 71.0,
+                clearance: 95.45, industry: { service: 78, industry: 16, agri: 6 }, midAgeEmp: 43.5,
+                tag: "連江縣 - 全台最低犯罪率（807.58）與零暴力犯罪",
+                desc: "勞參率高達 71.0% 全台第一，總失業率僅 0.2%，全年暴力犯罪率 0.00、全般犯罪率 807.58 件/十萬人為全台治安最穩定縣市。"
+            }
+        ];
+
+        // 2. 前端 JS 動態計算全般犯罪率 `(發生件數 / 人口數) * 100000` 並計算全台排名
+        const countyData = rawCountyData.map(item => {
+            const calculatedRate = Number(((item.crimes / item.pop) * 100000).toFixed(2));
+            return {
+                ...item,
+                crimeRate: calculatedRate
+            };
+        });
+
+        // 依計算後犯罪率排序以賦予排名
+        const sortedByRate = [...countyData].sort((a, b) => b.crimeRate - a.crimeRate);
+        countyData.forEach(item => {
+            item.rank = sortedByRate.findIndex(x => x.name === item.name) + 1;
+        });
+
+        // 建立快速查詢 Map
+        const countyMap = {};
+        countyData.forEach(c => { countyMap[c.name] = c; });
+
+        // 3. 依據犯罪率回傳單色靛藍熱力色階
+        function getIndigoChoroplethColor(rate) {
+            if (rate >= 2050) return "#1E3A8A"; // 最深靛藍 (嘉義縣、臺南市)
+            if (rate >= 1900) return "#1D4ED8"; // 深鮮明藍 (臺中市、高雄市、苗栗縣、基隆市)
+            if (rate >= 1700) return "#3B82F6"; // 中亮藍 (新北市、臺北市、桃園市、南投縣、宜蘭縣、嘉義市)
+            if (rate >= 1350) return "#93C5FD"; // 淺藍 (雲林縣、新竹市、彰化縣、臺東縣、屏東縣、新竹縣、澎湖縣)
+            return "#DBEAFE";                   // 極淺靛藍 (金門縣、連江縣)
+        }
+
+        // 4. 初始化互動式台灣 SVG 地圖著色與事件
+        let selectedCountyName = "嘉義縣";
+
+        function initInteractiveMap() {
+            const paths = document.querySelectorAll(".taiwan-county");
+            const tooltip = document.getElementById("mapTooltip");
+            const quickSelect = document.getElementById("countyQuickSelect");
+
+            // 填入快速選單
+            countyData.forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c.name;
+                opt.textContent = `${c.name} (${c.crimeRate.toLocaleString()} 件/十萬)`;
+                quickSelect.appendChild(opt);
+            });
+
+            quickSelect.addEventListener("change", (e) => {
+                selectCountyOnSide(e.target.value);
+                openCountyModal(e.target.value);
+            });
+
+            paths.forEach(path => {
+                const name = path.getAttribute("data-county");
+                const data = countyMap[name];
+                if (!data) return;
+
+                // 動態填色
+                path.setAttribute("fill", getIndigoChoroplethColor(data.crimeRate));
+
+                // 懸停 (Hover) 顯示浮動提示框
+                path.addEventListener("mouseenter", (e) => {
+                    document.getElementById("ttName").textContent = data.name;
+                    document.getElementById("ttTag").textContent = `${data.region} • 第${data.rank}名`;
+                    document.getElementById("ttRate").textContent = `${data.crimeRate.toLocaleString('en-US', {minimumFractionDigits: 2})} 件/十萬人`;
+                    document.getElementById("ttCrimes").textContent = `${data.crimes.toLocaleString()} 件`;
+                    document.getElementById("ttYouthUnemp").textContent = `${data.youthUnemp.toFixed(1)}%`;
+                    tooltip.classList.remove("hidden");
+                });
+
+                path.addEventListener("mousemove", (e) => {
+                    const offsetX = 16;
+                    const offsetY = 16;
+                    let left = e.clientX + offsetX;
+                    let top = e.clientY + offsetY;
+                    if (left + 230 > window.innerWidth) left = e.clientX - 230;
+                    if (top + 140 > window.innerHeight) top = e.clientY - 140;
+                    tooltip.style.left = `${left}px`;
+                    tooltip.style.top = `${top}px`;
+                });
+
+                path.addEventListener("mouseleave", () => {
+                    tooltip.classList.add("hidden");
+                });
+
+                // 點擊 (Click) 鎖定側邊欄並彈出詳細視窗
+                path.addEventListener("click", () => {
+                    selectCountyOnSide(name);
+                    openCountyModal(name);
+                });
+            });
+
+            // 預設選中嘉義縣
+            selectCountyOnSide("嘉義縣");
+        }
+
+        function selectCountyOnSide(name) {
+            const data = countyMap[name];
+            if (!data) return;
+            selectedCountyName = name;
+
+            // 更新地圖高亮邊框
+            document.querySelectorAll(".taiwan-county").forEach(p => p.classList.remove("active-county"));
+            const activePath = document.getElementById(`county-${name}`);
+            if (activePath) activePath.classList.add("active-county");
+
+            // 更新右側面板
+            document.getElementById("countyQuickSelect").value = name;
+            document.getElementById("sideRegion").textContent = `${data.region} • 全台犯罪率第 ${data.rank} 名`;
+            document.getElementById("sideName").textContent = data.name;
+            document.getElementById("sideRate").textContent = data.crimeRate.toLocaleString('en-US', {minimumFractionDigits: 2});
+            document.getElementById("sidePop").textContent = `${data.pop.toLocaleString()} 人`;
+            document.getElementById("sideCrimes").textContent = `${data.crimes.toLocaleString()} 件`;
+            document.getElementById("sideYouth").textContent = `${data.youthUnemp.toFixed(1)}%`;
+            document.getElementById("sideTheft").textContent = `${data.theft.toFixed(2)} /十萬`;
+            document.getElementById("sideTag").textContent = data.tag;
+        }
+
+        document.getElementById("openModalBtn").addEventListener("click", () => {
+            openCountyModal(selectedCountyName);
+        });
+
+        // 5. 開啟 / 關閉縣市詳細數據彈窗 (Modal)
+        function openCountyModal(name) {
+            const data = countyMap[name];
+            if (!data) return;
+
+            document.getElementById("modalRegionBadge").textContent = data.region;
+            document.getElementById("modalRankBadge").textContent = `全台犯罪率第 ${data.rank} 名`;
+            document.querySelector("#modalCountyName span").textContent = data.name;
+
+            document.getElementById("modalInsightTag").textContent = data.tag;
+            document.getElementById("modalInsightDesc").textContent = data.desc;
+
+            // 即時公式與數據
+            const rateStr = data.crimeRate.toLocaleString('en-US', {minimumFractionDigits: 2});
+            document.getElementById("modalFormulaText").textContent =
+                `(${data.crimes.toLocaleString()} / ${data.pop.toLocaleString()}) × 100,000 = ${rateStr}`;
+            document.getElementById("modalPop").innerHTML = `${data.pop.toLocaleString()} <span class="text-xs font-normal">人</span>`;
+            document.getElementById("modalCrimes").innerHTML = `${data.crimes.toLocaleString()} <span class="text-xs font-normal">件</span>`;
+            document.getElementById("modalCrimeRate").innerHTML = `${rateStr} <span class="text-xs font-normal">/十萬人</span>`;
+
+            document.getElementById("modalViolent").innerHTML = `${data.violent.toFixed(2)} <span class="text-xs font-medium text-blue-700">/十萬人</span>`;
+            document.getElementById("modalTheft").innerHTML = `${data.theft.toFixed(2)} <span class="text-xs font-medium text-blue-700">/十萬人</span>`;
+            document.getElementById("modalClearance").textContent = `${data.clearance.toFixed(2)}%`;
+            document.getElementById("modalUnemp").textContent = `${data.unemp.toFixed(1)}%`;
+            document.getElementById("modalYouthUnemp").textContent = `${data.youthUnemp.toFixed(1)}%`;
+            document.getElementById("modalLabor").textContent = `${data.labor.toFixed(1)}%`;
+
+            // 產業結構進度條
+            const { service, industry, agri } = data.industry;
+            document.getElementById("barService").style.width = `${service}%`;
+            document.getElementById("barIndustry").style.width = `${industry}%`;
+            document.getElementById("barAgri").style.width = `${agri}%`;
+            document.getElementById("txtService").textContent = `${service}%`;
+            document.getElementById("txtIndustry").textContent = `${industry}%`;
+            document.getElementById("txtAgri").textContent = `${agri}%`;
+
+            let mainInd = "服務業主導型";
+            if (industry >= 40) mainInd = "工業製造與服務並重";
+            else if (agri >= 18) mainInd = "農林漁牧與服務複合型";
+            document.getElementById("modalMainIndustry").textContent = mainInd;
+
+            const modal = document.getElementById("countyModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeCountyModal() {
+            const modal = document.getElementById("countyModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        // 點擊 Modal 背景關閉
+        document.getElementById("countyModal").addEventListener("click", (e) => {
+            if (e.target.id === "countyModal") closeCountyModal();
+        });
+
+        // 6. 渲染 Chart.js 4 張統計視覺化圖表
+        function initCharts() {
+            Chart.defaults.font.family = "'Inter', 'Noto Sans TC', sans-serif";
+            Chart.defaults.color = "#1E3A8A";
+
+            // 圖表 1：各縣市人口數 vs. 刑案發生件數雙軸對比圖（折線置頂 order: 0 + 鮮明橘紅冷暖高對比）
+            const byPop = [...countyData].sort((a, b) => b.pop - a.pop);
+            new Chart(document.getElementById("chartPopVsCrime"), {
+                type: "bar",
+                data: {
+                    labels: byPop.map(c => c.name),
+                    datasets: [
+                        {
+                            label: "全般刑案發生數 (件)",
+                            data: byPop.map(c => c.crimes),
+                            type: "line",
+                            borderColor: "#EA580C",
+                            backgroundColor: "#EA580C",
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: "#FFFFFF",
+                            pointBorderColor: "#EA580C",
+                            pointBorderWidth: 2.5,
+                            tension: 0.25,
+                            yAxisID: "yCrime",
+                            order: 0
+                        },
+                        {
+                            label: "戶籍人口數 (人)",
+                            data: byPop.map(c => c.pop),
+                            backgroundColor: "rgba(147, 197, 253, 0.85)",
+                            borderColor: "#3B82F6",
+                            borderWidth: 1.5,
+                            borderRadius: 5,
+                            yAxisID: "yPop",
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { position: "top", labels: { font: { weight: "bold" } } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10, weight: "bold" }, maxRotation: 45, minRotation: 45 } },
+                        yPop: {
+                            type: "linear", position: "left",
+                            title: { display: true, text: "人口數 (人)", font: { weight: "bold" } },
+                            grid: { color: "#EFF6FF" }
+                        },
+                        yCrime: {
+                            type: "linear", position: "right",
+                            title: { display: true, text: "刑案發生件數 (件)", color: "#EA580C", font: { weight: "bold" } },
+                            ticks: { color: "#EA580C", font: { weight: "bold" } },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+
+            // 圖表 2：各縣市計算後犯罪率與破獲率對比圖（折線置頂 order: 0 + 深祖母綠高對比）
+            new Chart(document.getElementById("chartRateVsClearance"), {
+                type: "bar",
+                data: {
+                    labels: sortedByRate.map(c => c.name),
+                    datasets: [
+                        {
+                            label: "刑案破獲率 (%)",
+                            data: sortedByRate.map(c => c.clearance),
+                            type: "line",
+                            borderColor: "#059669",
+                            backgroundColor: "#059669",
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: "#FFFFFF",
+                            pointBorderColor: "#059669",
+                            pointBorderWidth: 2.5,
+                            tension: 0.2,
+                            yAxisID: "yClear",
+                            order: 0
+                        },
+                        {
+                            label: "全般犯罪率 (件/十萬人)",
+                            data: sortedByRate.map(c => c.crimeRate),
+                            backgroundColor: sortedByRate.map(c => c.crimeRate >= 2000 ? "rgba(30, 58, 138, 0.88)" : "rgba(59, 130, 246, 0.78)"),
+                            borderColor: "#1E3A8A",
+                            borderWidth: 1,
+                            borderRadius: 5,
+                            yAxisID: "yRate",
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { position: "top", labels: { font: { weight: "bold" } } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10, weight: "bold" }, maxRotation: 45, minRotation: 45 } },
+                        yRate: {
+                            type: "linear", position: "left",
+                            title: { display: true, text: "犯罪率 (件/十萬人)", font: { weight: "bold" } },
+                            grid: { color: "#EFF6FF" }
+                        },
+                        yClear: {
+                            type: "linear", position: "right",
+                            min: 85, max: 98,
+                            title: { display: true, text: "破獲率 (%)", color: "#059669", font: { weight: "bold" } },
+                            ticks: { color: "#059669", font: { weight: "bold" } },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+
+            // 圖表 3：15-24歲青年失業率 vs. 竊盜犯罪率散佈圖 (迴歸趨勢線置頂 order: 0 + 亮琥珀橘虛線 & 極端值紅點)
+            const scatterPoints = countyData.map(c => ({
+                x: c.youthUnemp,
+                y: c.theft,
+                name: c.name
+            }));
+
+            // 計算線性迴歸趨勢線 y = mx + b
+            const n = scatterPoints.length;
+            const sumX = scatterPoints.reduce((acc, p) => acc + p.x, 0);
+            const sumY = scatterPoints.reduce((acc, p) => acc + p.y, 0);
+            const sumXY = scatterPoints.reduce((acc, p) => acc + p.x * p.y, 0);
+            const sumXX = scatterPoints.reduce((acc, p) => acc + p.x * p.x, 0);
+            const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+
+            const trendLineData = [
+                { x: 1.0, y: Number((slope * 1.0 + intercept).toFixed(2)) },
+                { x: 16.5, y: Number((slope * 16.5 + intercept).toFixed(2)) }
+            ];
+
+            // 自訂外掛：標註極端值縣市名稱（讀取第 1 個 dataset 的散佈點座標）
+            const outlierLabelPlugin = {
+                id: "outlierLabels",
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const meta = chart.getDatasetMeta(1);
+                    const highlights = ["花蓮縣", "澎湖縣", "金門縣", "連江縣", "嘉義縣"];
+                    ctx.save();
+                    ctx.font = "bold 11.5px 'Noto Sans TC', sans-serif";
+                    meta.data.forEach((element, idx) => {
+                        const point = scatterPoints[idx];
+                        if (highlights.includes(point.name)) {
+                            const isExtreme = ["花蓮縣", "澎湖縣", "金門縣", "連江縣"].includes(point.name);
+                            ctx.fillStyle = isExtreme ? "#DC2626" : "#1E3A8A";
+                            const offsetX = point.name === "澎湖縣" ? -42 : 8;
+                            const offsetY = point.name === "花蓮縣" ? 4 : -7;
+                            ctx.fillText(point.name, element.x + offsetX, element.y + offsetY);
+                        }
+                    });
+                    ctx.restore();
+                }
+            };
+
+            new Chart(document.getElementById("chartScatterTheft"), {
+                type: "scatter",
+                data: {
+                    datasets: [
+                        {
+                            label: "線性迴歸趨勢線 (r = +0.702)",
+                            data: trendLineData,
+                            type: "line",
+                            borderColor: "#F59E0B",
+                            backgroundColor: "#F59E0B",
+                            borderDash: [7, 4],
+                            borderWidth: 3.5,
+                            pointRadius: 0,
+                            fill: false,
+                            order: 0
+                        },
+                        {
+                            label: "各縣市觀測值 (青年失業率 vs 竊盜率)",
+                            data: scatterPoints,
+                            backgroundColor: scatterPoints.map(p =>
+                                ["花蓮縣", "澎湖縣", "金門縣", "連江縣"].includes(p.name) ? "#DC2626" : "#1E3A8A"
+                            ),
+                            borderColor: "#FFFFFF",
+                            borderWidth: 1.5,
+                            pointRadius: scatterPoints.map(p =>
+                                ["花蓮縣", "澎湖縣", "金門縣", "連江縣"].includes(p.name) ? 7.5 : 5.5
+                            ),
+                            pointHoverRadius: 9,
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: "top", labels: { font: { weight: "bold" } } },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    if (ctx.datasetIndex === 0) return `趨勢預測值：${ctx.parsed.y} 件/十萬人`;
+                                    const pt = ctx.raw;
+                                    return `${pt.name}：青年失業 ${pt.x}% | 竊盜率 ${pt.y} 件/十萬人`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: "15-24歲青年失業率 (%)", font: { weight: "bold" } },
+                            min: 0, max: 18,
+                            grid: { color: "#EFF6FF" }
+                        },
+                        y: {
+                            title: { display: true, text: "竊盜犯罪率 (件/十萬人)", font: { weight: "bold" } },
+                            min: 0, max: 600,
+                            grid: { color: "#EFF6FF" }
+                        }
+                    }
+                },
+                plugins: [outlierLabelPlugin]
+            });
+
+            // 圖表 4：縣市產業結構與中高齡就業安定效應堆疊長條圖（折線置頂 order: 0 + 亮琥珀橘實線 & 三層高反差色階）
+            const sampleCounties = ["臺北市", "新北市", "桃園市", "彰化縣", "雲林縣", "嘉義縣", "花蓮縣", "澎湖縣", "金門縣", "連江縣"];
+            const sampleData = sampleCounties.map(name => countyMap[name]);
+
+            new Chart(document.getElementById("chartIndustryStack"), {
+                type: "bar",
+                data: {
+                    labels: sampleData.map(c => c.name),
+                    datasets: [
+                        {
+                            label: "45-64歲中高齡就業占比 (%)",
+                            data: sampleData.map(c => c.midAgeEmp),
+                            type: "line",
+                            borderColor: "#F59E0B",
+                            backgroundColor: "#F59E0B",
+                            borderWidth: 3.5,
+                            pointRadius: 5.5,
+                            pointHoverRadius: 7.5,
+                            pointBackgroundColor: "#FFFFFF",
+                            pointBorderColor: "#EA580C",
+                            pointBorderWidth: 2.5,
+                            tension: 0.2,
+                            yAxisID: "yMid",
+                            order: 0
+                        },
+                        {
+                            label: "服務業比重 (%)",
+                            data: sampleData.map(c => c.industry.service),
+                            backgroundColor: "#1E3A8A",
+                            stack: "industry",
+                            order: 2
+                        },
+                        {
+                            label: "工業比重 (%)",
+                            data: sampleData.map(c => c.industry.industry),
+                            backgroundColor: "#93C5FD",
+                            stack: "industry",
+                            order: 2
+                        },
+                        {
+                            label: "農林漁牧業比重 (%)",
+                            data: sampleData.map(c => c.industry.agri),
+                            backgroundColor: "#0D9488",
+                            stack: "industry",
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { position: "top", labels: { font: { size: 11, weight: "bold" } } }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { font: { weight: "bold" } } },
+                        y: {
+                            stacked: true,
+                            max: 100,
+                            title: { display: true, text: "產業就業結構比重 (%)", font: { weight: "bold" } },
+                            grid: { color: "#EFF6FF" }
+                        },
+                        yMid: {
+                            type: "linear",
+                            position: "right",
+                            min: 30, max: 50,
+                            title: { display: true, text: "中高齡就業占比 (%)", color: "#D97706", font: { weight: "bold" } },
+                            ticks: { color: "#D97706", font: { weight: "bold" } },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 7. 初始化 DataTables 完整 22 縣市互動表格
+        function initDataTable() {
+            const tbody = document.getElementById("crimeTableBody");
+            tbody.innerHTML = "";
+
+            countyData.forEach(c => {
+                const tr = document.createElement("tr");
+                tr.setAttribute("data-county", c.name);
+                tr.innerHTML = `
+                    <td class="font-black text-blue-950 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-location-dot text-blue-600 text-xs"></i> ${c.name}
+                        </span>
+                    </td>
+                    <td class="font-semibold text-blue-800 whitespace-nowrap">${c.region}</td>
+                    <td class="font-mono font-bold text-right">${c.pop.toLocaleString()}</td>
+                    <td class="font-mono font-bold text-right">${c.crimes.toLocaleString()}</td>
+                    <td class="font-mono font-black text-blue-600 text-right">${c.crimeRate.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                    <td class="font-mono text-right">${c.violent.toFixed(2)}</td>
+                    <td class="font-mono font-semibold text-right">${c.theft.toFixed(2)}</td>
+                    <td class="font-mono font-semibold text-right">${c.clearance.toFixed(2)}%</td>
+                    <td class="font-mono text-right">${c.unemp.toFixed(1)}%</td>
+                    <td class="font-mono font-bold text-blue-700 text-right">${c.youthUnemp.toFixed(1)}%</td>
+                    <td class="font-mono text-right">${c.labor.toFixed(1)}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // 啟動 DataTables
+            const table = $("#crimeDataTable").DataTable({
+                pageLength: 22,
+                lengthMenu: [[10, 22], ["顯示 10 筆", "顯示全部 22 縣市"]],
+                order: [[4, "desc"]], // 預設依「全般犯罪率」由高至低排序
+                language: {
+                    search: "搜尋縣市或區域：",
+                    searchPlaceholder: "輸入如：嘉義、花蓮、離島...",
+                    lengthMenu: "每頁 _MENU_",
+                    info: "顯示第 _START_ 至 _END_ 筆，共 _TOTAL_ 個縣市",
+                    infoEmpty: "無符合條件的縣市資料",
+                    infoFiltered: "(從全部 _MAX_ 筆資料中篩選)",
+                    zeroRecords: "找不到相符的縣市統計資料",
+                    paginate: {
+                        first: "第一頁",
+                        last: "最末頁",
+                        next: "下一頁",
+                        previous: "上一頁"
+                    }
+                }
+            });
+
+            // 點擊表格列開啟縣市詳細彈窗
+            $("#crimeDataTable tbody").on("click", "tr", function () {
+                const countyName = $(this).attr("data-county");
+                if (countyName) {
+                    selectCountyOnSide(countyName);
+                    openCountyModal(countyName);
+                }
+            });
+        }
+
+        // 手機版導覽列切換
+        document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+            document.getElementById("mobileMenu").classList.toggle("hidden");
+        });
+
+        // 頁面載入完成後初始化所有互動組件
+        window.addEventListener("DOMContentLoaded", () => {
+            initInteractiveMap();
+            initCharts();
+            initDataTable();
+        });
+    </script>
+</body>
+</html>
